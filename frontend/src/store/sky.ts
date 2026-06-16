@@ -1,7 +1,33 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { STARS, CONSTELLATIONS } from '../data/stars'
-import type { Star } from '../types'
+import type { Star, CustomView } from '../types'
+
+const STORAGE_KEY = 'sky-custom-views'
+
+function loadViews(): CustomView[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const views = JSON.parse(raw)
+    return views.map((v: any) => ({
+      id: v.id,
+      name: v.name,
+      showLabels: v.showLabels ?? true,
+      showConstLines: v.showConstLines ?? true,
+      showGrid: v.showGrid ?? true,
+      zoom: v.zoom ?? 1.0,
+      latitude: v.latitude ?? 39.9,
+      viewDate: v.viewDate ?? new Date().toISOString(),
+    }))
+  } catch {
+    return []
+  }
+}
+
+function persistViews(views: CustomView[]) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(views))
+}
 
 export const useSkyStore = defineStore('sky', () => {
   const viewDate = ref(new Date())
@@ -69,10 +95,67 @@ export const useSkyStore = defineStore('sky', () => {
     selectedStar.value = closest
   }
 
+  const customViews = ref<CustomView[]>(loadViews())
+
+  function saveCustomView(name: string) {
+    const view: CustomView = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name,
+      showLabels: showLabels.value,
+      showConstLines: showConstLines.value,
+      showGrid: showGrid.value,
+      zoom: zoom.value,
+      latitude: latitude.value,
+      viewDate: viewDate.value.toISOString(),
+    }
+    customViews.value.push(view)
+    persistViews(customViews.value)
+  }
+
+  function applyCustomView(view: CustomView) {
+    showLabels.value = view.showLabels
+    showConstLines.value = view.showConstLines
+    showGrid.value = view.showGrid
+    zoom.value = view.zoom
+    latitude.value = view.latitude
+    if (view.viewDate) {
+      viewDate.value = new Date(view.viewDate)
+    }
+  }
+
+  function updateCustomView(id: string) {
+    const idx = customViews.value.findIndex(v => v.id === id)
+    if (idx === -1) return
+    customViews.value[idx] = {
+      ...customViews.value[idx],
+      showLabels: showLabels.value,
+      showConstLines: showConstLines.value,
+      showGrid: showGrid.value,
+      zoom: zoom.value,
+      latitude: latitude.value,
+      viewDate: viewDate.value.toISOString(),
+    }
+    persistViews(customViews.value)
+  }
+
+  function renameCustomView(id: string, name: string) {
+    const idx = customViews.value.findIndex(v => v.id === id)
+    if (idx === -1) return
+    customViews.value[idx].name = name
+    persistViews(customViews.value)
+  }
+
+  function deleteCustomView(id: string) {
+    customViews.value = customViews.value.filter(v => v.id !== id)
+    persistViews(customViews.value)
+  }
+
   return {
     viewDate, zoom, panX, panY, showLabels, showConstLines, showGrid,
     selectedStar, searchQuery, latitude, localSiderealTime, filteredStars,
     projectStar, starRadius, spectralColor, selectStar,
+    customViews, saveCustomView, applyCustomView, deleteCustomView,
+    updateCustomView, renameCustomView,
     STARS, CONSTELLATIONS
   }
 })

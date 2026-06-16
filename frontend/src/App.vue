@@ -48,6 +48,57 @@
         </label>
       </div>
 
+      <!-- Custom Views -->
+      <div>
+        <h4 class="text-gray-400 text-xs mb-2">自定义视图</h4>
+        <div class="flex gap-2">
+          <input v-model="newViewName" placeholder="视图名称..."
+            @keyup.enter="handleSaveView"
+            class="flex-1 bg-gray-800 rounded px-3 py-1.5 text-sm" />
+          <button @click="handleSaveView"
+            :disabled="!newViewName.trim()"
+            class="bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed rounded px-3 py-1.5 text-sm font-medium">
+            保存
+          </button>
+        </div>
+        <div v-if="store.customViews.length" class="mt-2 flex flex-col gap-1.5">
+          <div v-for="view in store.customViews" :key="view.id"
+            class="flex items-center gap-2 bg-gray-800 rounded px-3 py-2 group">
+            <button @click="handleApplyView(view)"
+              class="flex-1 text-left hover:text-blue-400 transition-colors"
+              :title="`标签:${view.showLabels ? '✓' : '✗'} 连线:${view.showConstLines ? '✓' : '✗'} 网格:${view.showGrid ? '✓' : '✗'}\n缩放:${view.zoom?.toFixed(1) || 1}x 纬度:${view.latitude?.toFixed(1) || 39.9}°`">
+              <div class="text-sm font-medium truncate">{{ view.name }}</div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-xs">
+                  <span :class="view.showLabels ? 'text-green-400' : 'text-gray-600'">标</span>
+                  <span :class="view.showConstLines ? 'text-green-400' : 'text-gray-600'">线</span>
+                  <span :class="view.showGrid ? 'text-green-400' : 'text-gray-600'">网</span>
+                </span>
+                <span class="text-gray-500 text-xs">
+                  {{ view.zoom?.toFixed(1) || 1 }}x
+                </span>
+                <span class="text-gray-500 text-xs">
+                  {{ view.latitude?.toFixed(0) || 40 }}°
+                </span>
+              </div>
+            </button>
+            <div class="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button @click="handleUpdateView(view.id)"
+                class="text-gray-400 hover:text-yellow-400 text-xs"
+                title="用当前设置更新此视图">
+                ↻
+              </button>
+              <button @click="handleDeleteView(view.id)"
+                class="text-gray-400 hover:text-red-400 text-xs"
+                title="删除此视图">
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+        <p v-else class="text-gray-600 text-xs mt-2">暂无保存的视图，调整开关后输入名称保存</p>
+      </div>
+
       <!-- Star Info -->
       <div v-if="store.selectedStar" class="bg-gray-800 rounded-xl p-3">
         <h3 class="text-amber-400 font-bold">{{ store.selectedStar.name }}</h3>
@@ -87,4 +138,25 @@ import StarCanvas from './components/StarCanvas.vue'
 const store = useSkyStore()
 const dateStr = ref(new Date().toISOString().slice(0, 16))
 function updateDate() { store.viewDate = new Date(dateStr.value) }
+
+const newViewName = ref('')
+function handleSaveView() {
+  const name = newViewName.value.trim()
+  if (!name) return
+  store.saveCustomView(name)
+  newViewName.value = ''
+}
+
+function handleApplyView(view: any) {
+  store.applyCustomView(view)
+  dateStr.value = store.viewDate.toISOString().slice(0, 16)
+}
+
+function handleUpdateView(id: string) {
+  store.updateCustomView(id)
+}
+
+function handleDeleteView(id: string) {
+  store.deleteCustomView(id)
+}
 </script>

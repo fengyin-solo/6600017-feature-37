@@ -12,3 +12,14 @@ export interface Constellation {
   stars: number[]  // indices into star array
   lines: [number, number][]  // pairs of star indices
 }
+
+export interface CustomView {
+  id: string
+  name: string
+  showLabels: boolean
+  showConstLines: boolean
+  showGrid: boolean
+  zoom: number
+  latitude: number
+  viewDate: string
+}
